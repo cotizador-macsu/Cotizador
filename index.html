@@ -1,0 +1,2386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Calculadora de Presupuestos - Macsuteca</title>
+
+  <!-- Fuentes Google (con fallback seguro a fuentes del sistema si no hay internet) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@800&display=swap" rel="stylesheet" />
+
+  <!-- Librería para generar PDF desde el navegador -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+
+  <style>
+    /* =====================================================================
+       VARIABLES CORPORATIVAS Y RESET BASE (100% CSS PURO, SIN DEPENDENCIAS)
+       ===================================================================== */
+    :root {
+      --navy: #0052A5;
+      --navy-dark: #003D7A;
+      --cyan: #00A8F3;
+      --red: #F20C00;
+      --red-dark: #C80A00;
+      --green: #16A34A;
+      --whatsapp: #25D366;
+      --whatsapp-dark: #1EBE5D;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --text-soft: #334155;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --border-strong: #CBD5E1;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* REGLAS ESTRICTAS PARA TODOS LOS SVG (CERO FORMAS RARAS O GIGANTES) */
+    svg {
+      display: inline-block;
+      flex-shrink: 0;
+      max-width: 100%;
+      vertical-align: middle;
+    }
+
+    .icon-svg {
+      width: 18px;
+      height: 18px;
+      max-width: 18px;
+      max-height: 18px;
+    }
+
+    .logo-svg-header {
+      width: 68px;
+      height: 42px;
+      max-width: 68px;
+      max-height: 42px;
+    }
+
+    .logo-svg-doc {
+      width: 110px;
+      height: 68px;
+      max-width: 110px;
+      max-height: 68px;
+    }
+
+    button, input, textarea, select {
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    /* =====================================================================
+       ENCABEZADO Y BARRA DE PESTAÑAS FIJA
+       ===================================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+
+    .header-top {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .code-badge {
+      background: #EFF6FF;
+      color: var(--navy);
+      border: 1px solid #BFDBFE;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .tabs-bar {
+      max-width: 920px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      background: #F8FAFC;
+    }
+
+    .tab-btn {
+      padding: 12px 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .tab-btn:hover {
+      background: #F1F5F9;
+      color: var(--navy);
+    }
+
+    .tab-btn.active {
+      color: var(--navy);
+      background: var(--card);
+      border-bottom-color: var(--navy);
+    }
+
+    /* =====================================================================
+       CONTENEDOR PRINCIPAL Y TARJETAS
+       ===================================================================== */
+    .app-main {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 12px 48px;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--navy);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Tarjeta destacada de resultados */
+    .hero-card {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-dark) 100%);
+      color: #FFFFFF;
+      border: none;
+    }
+
+    .hero-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #BAE6FD;
+    }
+
+    .hero-amount {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 4px 0;
+    }
+
+    .hero-meta {
+      font-size: 12px;
+      color: #E0F2FE;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .hero-divider {
+      border-top: 1px solid rgba(255, 255, 255, 0.18);
+      padding-top: 12px;
+      margin-top: 12px;
+    }
+
+    /* =====================================================================
+       FORMULARIOS, CONTROLES STEPPER Y BOTONES
+       ===================================================================== */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .grid-2-keep {
+        grid-template-columns: 1fr 1fr;
+      }
+      .hero-amount {
+        font-size: 27px;
+      }
+    }
+
+    .grid-2-keep {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-soft);
+    }
+
+    .input, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      background: #FFFFFF;
+      color: var(--text);
+      font-weight: 500;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .input:focus, .textarea:focus {
+      outline: none;
+      border-color: var(--navy);
+      box-shadow: 0 0 0 3px rgba(0, 82, 165, 0.12);
+    }
+
+    .textarea {
+      resize: vertical;
+      min-height: 92px;
+      line-height: 1.45;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .stepper-btn {
+      width: 42px;
+      height: 42px;
+      background: #F1F5F9;
+      color: var(--navy);
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stepper-btn:active {
+      background: #E2E8F0;
+    }
+
+    .stepper input {
+      width: 100%;
+      min-width: 0;
+      height: 42px;
+      border: none;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+      background: transparent;
+    }
+
+    .stepper input:focus {
+      outline: none;
+    }
+
+    /* Botones */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      transition: opacity 0.15s, transform 0.1s, background 0.15s;
+      text-decoration: none;
+      line-height: 1.2;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary { background: var(--navy); color: #FFFFFF; }
+    .btn-primary:hover { background: var(--navy-dark); }
+
+    .btn-red { background: var(--red); color: #FFFFFF; }
+    .btn-red:hover { background: var(--red-dark); }
+
+    .btn-whatsapp { background: var(--whatsapp); color: #FFFFFF; }
+    .btn-whatsapp:hover { background: var(--whatsapp-dark); }
+
+    .btn-soft {
+      background: #F1F5F9;
+      color: var(--navy);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-soft:hover { background: #E2E8F0; }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 11px;
+      font-size: 12px;
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.26); }
+
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: #F1F5F9;
+      color: var(--text-soft);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip:hover {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+
+    /* Segmented control */
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #E2E8F0;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .seg-btn {
+      padding: 10px 8px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-soft);
+      text-align: center;
+      transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+    }
+
+    .seg-btn.active {
+      background: #FFFFFF;
+      color: var(--navy);
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+    }
+
+    /* =====================================================================
+       TABLA DE COSTOS (CALCULADORA) Y PARTIDAS (PRECIO FIJO)
+       ===================================================================== */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .calc-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 340px;
+    }
+
+    .calc-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-bottom: 2px solid var(--border);
+    }
+
+    .calc-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    .calc-table td.num, .calc-table th.num {
+      text-align: right;
+    }
+
+    .mini-input {
+      width: 68px;
+      padding: 6px 6px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 8px;
+      text-align: right;
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    .mini-input:focus {
+      outline: none;
+      border-color: var(--navy);
+    }
+
+    .calc-table tfoot td {
+      font-weight: 800;
+      background: #F8FAFC;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: none;
+    }
+
+    .item-card {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #F8FAFC;
+      margin-bottom: 10px;
+    }
+
+    .item-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .item-badge {
+      background: var(--navy);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .item-subtotal-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--navy);
+    }
+
+    .summary-box {
+      background: #F8FAFC;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 13px;
+    }
+
+    .summary-row.total {
+      border-top: 1.5px solid var(--border-strong);
+      margin-top: 6px;
+      padding-top: 8px;
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--red);
+    }
+
+    /* Notas */
+    .note-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #F8FAFC;
+    }
+
+    .note-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 6px;
+      cursor: pointer;
+    }
+
+    .note-check input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--navy);
+    }
+
+    /* =====================================================================
+       VISTA PREVIA OFICIAL (#quote-paper) - LIMPIA, SIN SCALE, SIN DEFORMES
+       ===================================================================== */
+    .preview-scroll-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background: #CBD5E1;
+      padding: 12px;
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    #quote-paper {
+      background: #FFFFFF;
+      color: #000000;
+      width: 100%;
+      min-width: 660px;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 26px 28px;
+      border: 1px solid #94A3B8;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      line-height: 1.4;
+    }
+
+    .doc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .doc-title {
+      font-size: 20px;
+      font-weight: 800;
+      font-style: italic;
+      letter-spacing: 0.04em;
+      text-align: center;
+      color: #000000;
+      flex: 1;
+    }
+
+    .doc-code-box {
+      border: 1.5px solid #000000;
+      padding: 5px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .doc-client-grid {
+      margin-bottom: 12px;
+      font-size: 11.5px;
+      line-height: 1.55;
+    }
+
+    .doc-client-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .doc-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+      margin-bottom: 12px;
+    }
+
+    .doc-table th {
+      border: 1px solid #000000;
+      padding: 6px 5px;
+      font-size: 11px;
+      font-weight: 800;
+      text-align: center;
+      background: #F8FAFC;
+    }
+
+    .doc-table td {
+      border-left: 1px solid #000000;
+      border-right: 1px solid #000000;
+      border-bottom: 1px solid #CBD5E1;
+      padding: 7px 6px;
+      font-size: 11px;
+      vertical-align: top;
+    }
+
+    .doc-table tr.notes-row td {
+      border-top: 1px solid #000000;
+      border-bottom: 1px solid #000000;
+      padding: 8px;
+    }
+
+    .doc-table td.c { text-align: center; }
+    .doc-table td.r { text-align: right; white-space: nowrap; }
+
+    .doc-footer-grid {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-top: 8px;
+    }
+
+    .doc-payment-box {
+      border: 1.5px solid #000000;
+      padding: 8px 10px;
+      width: 56%;
+      font-size: 11px;
+      line-height: 1.5;
+    }
+
+    .doc-totals-table {
+      width: 40%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+
+    .doc-totals-table td {
+      padding: 4px 6px;
+      border: 1px solid #000000;
+    }
+
+    .doc-totals-table td.lbl {
+      border: none;
+      text-align: right;
+      font-weight: 700;
+      padding-right: 8px;
+    }
+
+    .doc-totals-table td.cur {
+      text-align: center;
+      width: 48px;
+      font-weight: 700;
+    }
+
+    .doc-totals-table td.val {
+      text-align: right;
+      font-weight: 700;
+      min-width: 82px;
+    }
+
+    /* =====================================================================
+       ACORDEÓN GOOGLE DRIVE Y TOAST
+       ===================================================================== */
+    .accordion {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .accordion-head {
+      width: 100%;
+      padding: 11px 12px;
+      background: #F8FAFC;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: left;
+    }
+
+    .accordion-body {
+      display: none;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      background: #FFFFFF;
+    }
+
+    .accordion-body.open {
+      display: block;
+    }
+
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 640px) {
+      .actions-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .filename-pill {
+      display: inline-block;
+      background: #EFF6FF;
+      color: var(--navy);
+      border: 1px solid #BFDBFE;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .hint-text {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* =====================================================================
+       ESTILOS DE IMPRESIÓN NATIVA
+       ===================================================================== */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+      }
+      .no-print, .app-header, .toast {
+        display: none !important;
+      }
+      .app-main {
+        padding: 0 !important;
+        max-width: none !important;
+      }
+      .tab-panel {
+        display: none !important;
+      }
+      #panel-preview {
+        display: block !important;
+      }
+      .preview-scroll-wrap {
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #quote-paper {
+        border: none !important;
+        box-shadow: none !important;
+        min-width: 0 !important;
+        max-width: none !important;
+        width: 100% !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= ENCABEZADO Y NAVEGACIÓN ================= -->
+  <header class="app-header no-print">
+    <div class="header-top">
+      <div class="brand-group">
+        <!-- Logotipo Oficial Macsuteca (Header compacto 68x42) -->
+        <svg class="logo-svg-header" width="68" height="42" viewBox="0 0 220 135" xmlns="http://www.w3.org/2000/svg" aria-label="Macsuteca">
+          <polygon points="42,56 68,56 78,74 68,92 42,92 32,74" fill="#00A8F3" />
+          <polygon points="66,18 94,18 134,74 124,92 96,92 56,36" fill="#F20C00" />
+          <polygon points="120,18 148,18 188,74 178,92 150,92 110,36" fill="#0052A5" />
+          <text x="110" y="124" text-anchor="middle" font-family="Montserrat, system-ui, -apple-system, sans-serif" font-weight="800" font-size="33" fill="#000000" letter-spacing="-0.5">Macsuteca</text>
+        </svg>
+        <div>
+          <div class="brand-title">Calculadora de Presupuestos</div>
+          <div class="brand-sub">Detección de Fugas • Cotizador Móvil</div>
+        </div>
+      </div>
+      <span id="header-code-badge" class="code-badge">DET-1075</span>
+    </div>
+
+    <nav class="tabs-bar" aria-label="Secciones">
+      <button type="button" id="tab-btn-calc" class="tab-btn active" onclick="switchTab('calc')">
+        <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="8" y2="11"/><line x1="12" y1="11" x2="12" y2="11"/><line x1="16" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="8" y2="15"/><line x1="12" y1="15" x2="12" y2="15"/><line x1="16" y1="15" x2="16" y2="15"/></svg>
+        <span>Calculadora</span>
+      </button>
+      <button type="button" id="tab-btn-budget" class="tab-btn" onclick="switchTab('budget')">
+        <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        <span>Presupuesto</span>
+      </button>
+      <button type="button" id="tab-btn-preview" class="tab-btn" onclick="switchTab('preview')">
+        <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Vista Previa</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+
+    <!-- =================================================================
+         PESTAÑA 1: CALCULADORA
+         ================================================================= -->
+    <section id="panel-calc" class="tab-panel active">
+
+      <!-- Tarjeta de Resultados en Tiempo Real -->
+      <div class="card hero-card">
+        <div class="hero-label">Banda de Precio Sugerida (UTIL <span id="hero-profit-lbl">50%</span>)</div>
+        <div id="hero-band-range" class="hero-amount">$510 – $945</div>
+        <div class="hero-meta">
+          <span>Costo Base: <strong id="hero-base-range">$340 – $630</strong></span>
+          <span>Promedio: <strong id="hero-avg-price">$727.50</strong></span>
+          <span>Plazo: <strong id="hero-days-lbl">2 a 4 días</strong></span>
+        </div>
+
+        <div class="hero-divider">
+          <div class="hero-label" style="margin-bottom:8px;">Usar como Precio Fijo (abre Presupuesto):</div>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button type="button" id="btn-use-min" class="btn btn-glass" onclick="useBandAsFixed('min')">Mínimo ($510)</button>
+            <button type="button" id="btn-use-avg" class="btn btn-glass" onclick="useBandAsFixed('avg')">Promedio ($727.50)</button>
+            <button type="button" id="btn-use-max" class="btn btn-glass" onclick="useBandAsFixed('max')">Máximo ($945)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Días y Utilidad -->
+      <div class="card">
+        <div class="card-title">Parámetros de Exploración</div>
+        <div class="grid-3">
+          <div class="field">
+            <label for="days-min">Días Mínimos</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" onclick="stepParam('daysMin', -1, 1)">−</button>
+              <input id="days-min" type="number" min="1" step="1" value="2" oninput="onParamChange()" />
+              <button type="button" class="stepper-btn" onclick="stepParam('daysMin', 1, 1)">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="days-max">Días Máximos</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" onclick="stepParam('daysMax', -1, 1)">−</button>
+              <input id="days-max" type="number" min="1" step="1" value="4" oninput="onParamChange()" />
+              <button type="button" class="stepper-btn" onclick="stepParam('daysMax', 1, 1)">+</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="profit-pct">% Utilidad</label>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" onclick="stepParam('profitPct', -5, 0)">−</button>
+              <input id="profit-pct" type="number" min="0" step="5" value="50" oninput="onParamChange()" />
+              <button type="button" class="stepper-btn" onclick="stepParam('profitPct', 5, 0)">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabla Editable de Costos Diarios -->
+      <div class="card">
+        <div class="card-title">
+          <span>Estructura de Costos (USD)</span>
+          <button type="button" class="btn btn-soft btn-sm" onclick="resetDefaults()">Restaurar Premisas</button>
+        </div>
+
+        <div class="table-scroll">
+          <table class="calc-table">
+            <thead>
+              <tr>
+                <th>Concepto</th>
+                <th class="num">Cant / Tarifa</th>
+                <th class="num">Mín (<span id="th-dmin">2</span>d)</th>
+                <th class="num">Máx (<span id="th-dmax">4</span>d)</th>
+              </tr>
+            </thead>
+            <tbody id="calc-items-body"></tbody>
+            <tfoot>
+              <tr>
+                <td colspan="2">TOTAL COSTO BASE</td>
+                <td id="tf-base-min" class="num">$340</td>
+                <td id="tf-base-max" class="num">$630</td>
+              </tr>
+              <tr>
+                <td colspan="2" style="color:var(--navy);">UTIL <span id="tf-profit-pct">50%</span> (PRECIO CLIENTE)</td>
+                <td id="tf-final-min" class="num" style="color:var(--red);">$510</td>
+                <td id="tf-final-max" class="num" style="color:var(--red);">$945</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Módulo Anticipo Variable -->
+      <div class="card">
+        <div class="card-title">
+          <span>Anticipo Variable (USD)</span>
+          <span id="adv-mode-tag" class="code-badge" style="font-size:11px;">Banda Estimada</span>
+        </div>
+
+        <div class="field">
+          <label for="calc-advance">Monto del Anticipo ($)</label>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" onclick="stepAdvance(-25)">−$25</button>
+            <input id="calc-advance" type="number" min="0" step="5" value="250" oninput="setAdvance(this.value, 'calc')" />
+            <button type="button" class="stepper-btn" onclick="stepAdvance(25)">+$25</button>
+          </div>
+        </div>
+
+        <div id="adv-chips" class="chip-row"></div>
+        <div id="adv-info-live" class="hint-text" style="margin-top:10px; font-weight:700; color:var(--navy);"></div>
+      </div>
+
+    </section>
+
+    <!-- =================================================================
+         PESTAÑA 2: PRESUPUESTO
+         ================================================================= -->
+    <section id="panel-budget" class="tab-panel">
+
+      <!-- Selector de Modalidad -->
+      <div class="card">
+        <div class="card-title">Modalidad del Presupuesto</div>
+        <div class="segmented">
+          <button type="button" id="mode-btn-estimated" class="seg-btn active" onclick="setBudgetMode('estimated')">Banda Estimada</button>
+          <button type="button" id="mode-btn-fixed" class="seg-btn" onclick="setBudgetMode('fixed')">Precio Fijo (Partidas)</button>
+        </div>
+      </div>
+
+      <!-- Datos del Documento y Cliente -->
+      <div class="card">
+        <div class="card-title">Datos del Documento y Cliente</div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="doc-code">Código</label>
+            <div style="display:flex; gap:6px;">
+              <input id="doc-code" class="input" type="text" value="DET-1075" oninput="updateField('docCode', this.value)" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="incrementCode()" title="Siguiente correlativo">+1</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="doc-date">Fecha</label>
+            <input id="doc-date" class="input" type="date" oninput="updateField('docDate', this.value)" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="field">
+            <label for="client-name">Nombre del Cliente</label>
+            <input id="client-name" class="input" type="text" value="SRA. DUVI PALACIOS" oninput="updateField('clientName', this.value)" />
+          </div>
+          <div class="field">
+            <label for="client-phone">Teléfono</label>
+            <input id="client-phone" class="input" type="tel" value="0424-8079280" oninput="updateField('clientPhone', this.value)" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label for="client-email">Correo Electrónico (opcional)</label>
+            <input id="client-email" class="input" type="email" placeholder="cliente@correo.com" oninput="updateField('clientEmail', this.value)" />
+          </div>
+          <div class="field">
+            <label for="client-address">Dirección</label>
+            <input id="client-address" class="input" type="text" value="RES. VALLE CANAL, CALLE ARISMENDI, LECHERIA." oninput="updateField('clientAddress', this.value)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque BANDA ESTIMADA -->
+      <div id="block-estimated" class="card">
+        <div class="card-title">
+          <span>Descripción de Exploración (Banda Estimada)</span>
+          <button type="button" class="btn btn-soft btn-sm" onclick="restoreStandardDesc()">Restaurar texto estándar</button>
+        </div>
+
+        <div class="field" style="margin-bottom:10px;">
+          <label for="leak-zone">Zona de la Fuga</label>
+          <input id="leak-zone" class="input" type="text" value="PISO DE COCINA" oninput="onZoneInput(this.value)" />
+          <div class="chip-row">
+            <button type="button" class="chip" onclick="selectZone('PISO DE COCINA')">PISO DE COCINA</button>
+            <button type="button" class="chip" onclick="selectZone('BAÑO PRINCIPAL')">BAÑO PRINCIPAL</button>
+            <button type="button" class="chip" onclick="selectZone('PARED / TUBERÍA EMBUTIDA')">PARED / TUBERÍA EMBUTIDA</button>
+            <button type="button" class="chip" onclick="selectZone('PATIO / EXTERIOR')">PATIO / EXTERIOR</button>
+            <button type="button" class="chip" onclick="selectZone('TUBERÍA PRINCIPAL')">TUBERÍA PRINCIPAL</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="doc-description">Texto Oficial del Presupuesto</label>
+          <textarea id="doc-description" class="textarea" rows="7" oninput="onManualDescInput(this.value)"></textarea>
+          <div id="desc-hint" class="hint-text">Sincronizado automáticamente con los días y la banda de la Calculadora.</div>
+        </div>
+      </div>
+
+      <!-- Bloque PRECIO FIJO (PARTIDAS) -->
+      <div id="block-fixed" class="card" style="display:none;">
+        <div class="card-title">
+          <span>Partidas de Precio Fijo</span>
+          <button type="button" class="btn btn-primary btn-sm" onclick="addFixedItem()">+ Agregar Partida</button>
+        </div>
+
+        <datalist id="unit-suggestions">
+          <option value="SG"></option>
+          <option value="UND"></option>
+          <option value="ML"></option>
+          <option value="M2"></option>
+          <option value="M3"></option>
+          <option value="PTO"></option>
+          <option value="DIA"></option>
+          <option value="HR"></option>
+          <option value="GLB"></option>
+        </datalist>
+
+        <div id="fixed-items-list"></div>
+
+        <div class="summary-box">
+          <div class="summary-row">
+            <span>Sub-Total</span>
+            <strong id="fixed-subtotal">$0.00</strong>
+          </div>
+          <div class="summary-row">
+            <label style="display:flex; align-items:center; gap:7px; font-weight:700; cursor:pointer;">
+              <input id="fixed-iva-toggle" type="checkbox" style="width:17px; height:17px; accent-color:var(--navy);" onchange="onIvaChange()" />
+              <span>Incluir IVA</span>
+              <input id="fixed-iva-pct" class="mini-input" type="number" min="0" max="50" step="1" value="16" style="width:54px;" oninput="onIvaChange()" />
+              <span>%</span>
+            </label>
+            <strong id="fixed-iva-amount">$0.00</strong>
+          </div>
+          <div class="summary-row total">
+            <span>TOTAL GENERAL</span>
+            <span id="fixed-total">$0.00</span>
+          </div>
+          <div class="summary-row" style="color:var(--muted); font-size:12.5px;">
+            <span>Anticipo</span>
+            <strong id="fixed-adv-display">$250.00</strong>
+          </div>
+          <div class="summary-row" style="color:var(--navy); font-weight:800;">
+            <span>Saldo Restante</span>
+            <span id="fixed-balance">$0.00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Condiciones de Pago -->
+      <div class="card">
+        <div class="card-title">Condiciones de Pago</div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="budget-advance">Anticipo (USD)</label>
+            <input id="budget-advance" class="input" type="number" min="0" step="5" value="250" oninput="setAdvance(this.value, 'budget')" />
+          </div>
+          <div class="field">
+            <label for="pay-final">Avances / Pago Final</label>
+            <input id="pay-final" class="input" type="text" value="Previo Acuerdo" oninput="updateField('payFinal', this.value)" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Notas Oficiales -->
+      <div class="card">
+        <div class="card-title">Notas Oficiales del Presupuesto</div>
+        <div id="notes-editor"></div>
+      </div>
+
+      <div style="text-align:center;">
+        <button type="button" class="btn btn-primary" style="width:100%; padding:14px;" onclick="switchTab('preview')">
+          Ver Vista Previa y Exportar PDF →
+        </button>
+      </div>
+
+    </section>
+
+    <!-- =================================================================
+         PESTAÑA 3: VISTA PREVIA, PDF Y GOOGLE DRIVE
+         ================================================================= -->
+    <section id="panel-preview" class="tab-panel">
+
+      <!-- Nombre de Archivo y Acciones Principales -->
+      <div class="card no-print">
+        <div class="card-title">
+          <span>Exportar y Enviar Presupuesto</span>
+          <span id="preview-filename" class="filename-pill">DET-1075_SRA_DUVI_PALACIOS_2026-12-14.pdf</span>
+        </div>
+
+        <div class="actions-grid">
+          <button type="button" id="btn-pdf" class="btn btn-red" onclick="downloadPDF()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Descargar PDF</span>
+          </button>
+
+          <button type="button" id="btn-share-pdf" class="btn btn-primary" onclick="sharePdfMobile()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Drive / Compartir</span>
+          </button>
+
+          <button type="button" class="btn btn-whatsapp" onclick="sendWhatsApp()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span>WhatsApp</span>
+          </button>
+
+          <button type="button" class="btn btn-soft" onclick="sendEmail()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            <span>Correo</span>
+          </button>
+
+          <button type="button" class="btn btn-soft" onclick="copySummaryText()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copiar Texto</span>
+          </button>
+
+          <button type="button" class="btn btn-soft" onclick="window.print()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Imprimir</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- HOJA OFICIAL DEL PRESUPUESTO (#quote-paper) -->
+      <div class="preview-scroll-wrap">
+        <div id="quote-paper">
+          <div class="doc-header">
+            <!-- Logotipo Oficial Macsuteca (Documento 110x68) -->
+            <svg class="logo-svg-doc" width="110" height="68" viewBox="0 0 220 135" xmlns="http://www.w3.org/2000/svg" aria-label="Macsuteca">
+              <polygon points="42,56 68,56 78,74 68,92 42,92 32,74" fill="#00A8F3" />
+              <polygon points="66,18 94,18 134,74 124,92 96,92 56,36" fill="#F20C00" />
+              <polygon points="120,18 148,18 188,74 178,92 150,92 110,36" fill="#0052A5" />
+              <text x="110" y="124" text-anchor="middle" font-family="Montserrat, system-ui, -apple-system, sans-serif" font-weight="800" font-size="33" fill="#000000" letter-spacing="-0.5">Macsuteca</text>
+            </svg>
+
+            <div class="doc-title">PRESUPUESTO</div>
+
+            <div id="prev-code" class="doc-code-box">DET-1075</div>
+          </div>
+
+          <div class="doc-client-grid">
+            <div class="doc-client-row">
+              <div><strong>Cliente:</strong> <span id="prev-client">SRA. DUVI PALACIOS</span></div>
+              <div><strong>Teléfono:</strong> <span id="prev-phone">0424-8079280</span></div>
+              <div><strong>Fecha:</strong> <span id="prev-date">14/12/2026</span></div>
+            </div>
+            <div><strong>Dirección:</strong> <span id="prev-address">RES. VALLE CANAL, CALLE ARISMENDI, LECHERIA.</span></div>
+            <div id="prev-email-row" style="display:none;"><strong>Correo:</strong> <span id="prev-email"></span></div>
+          </div>
+
+          <table class="doc-table">
+            <thead>
+              <tr>
+                <th style="width:32px;">ID</th>
+                <th>DESCRIPCION</th>
+                <th style="width:52px;">UND</th>
+                <th style="width:54px;">CANT</th>
+                <th style="width:76px;">P.U.</th>
+                <th style="width:86px;">TOTAL</th>
+              </tr>
+            </thead>
+            <tbody id="prev-table-body"></tbody>
+          </table>
+
+          <div class="doc-footer-grid">
+            <div class="doc-payment-box">
+              <div style="font-weight:800; margin-bottom:3px;">CONDICION DE PAGO</div>
+              <div>Anticipo: <strong id="prev-advance">$250</strong></div>
+              <div>Avances/Pago Final: <span id="prev-final-pay">Previo Acuerdo</span></div>
+              <div id="prev-balance-row" style="display:none; margin-top:2px;">Saldo Restante: <strong id="prev-balance">$0.00</strong></div>
+            </div>
+
+            <table class="doc-totals-table">
+              <tr>
+                <td class="lbl">Sub-Total</td>
+                <td class="cur">USD</td>
+                <td id="prev-subtotal" class="val">-</td>
+              </tr>
+              <tr>
+                <td class="lbl">IVA <span id="prev-iva-lbl">16%</span></td>
+                <td class="cur">USD</td>
+                <td id="prev-iva" class="val">-</td>
+              </tr>
+              <tr>
+                <td class="lbl">Total</td>
+                <td class="cur">USD</td>
+                <td id="prev-total" class="val">-</td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tarjeta Google Drive — MACSUTECA / COTIZACIONES -->
+      <div class="card no-print">
+        <div class="card-title">Google Drive — MACSUTECA / COTIZACIONES</div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn btn-primary" onclick="openDriveFolder()">
+            <svg class="icon-svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>Abrir Carpeta COTIZACIONES</span>
+          </button>
+
+          <button type="button" class="btn btn-soft" onclick="exportBackupJson()">
+            <span>Exportar Respaldo (.json)</span>
+          </button>
+
+          <label class="btn btn-soft" style="cursor:pointer;">
+            <span>Importar Respaldo (.json)</span>
+            <input type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJson(event)" />
+          </label>
+        </div>
+
+        <!-- Acordeón Subida automática en 1 clic -->
+        <div class="accordion">
+          <button type="button" class="accordion-head" onclick="toggleAccordion()">
+            <span>Subida automática en 1 clic (Google Apps Script)</span>
+            <span id="acc-arrow">▼</span>
+          </button>
+          <div id="acc-body" class="accordion-body">
+            <div class="field" style="margin-bottom:10px;">
+              <label for="drive-webapp-url">URL de tu Web App (Google Apps Script)</label>
+              <input id="drive-webapp-url" class="input" type="url" placeholder="https://script.google.com/macros/s/.../exec" oninput="updateField('driveWebAppUrl', this.value)" />
+            </div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px;">
+              <button type="button" id="btn-upload-drive" class="btn btn-primary" onclick="uploadPdfToDrive()">Subir PDF directo a Drive</button>
+              <button type="button" class="btn btn-soft" onclick="copyAppsScriptCode()">Copiar Código Apps Script</button>
+            </div>
+            <p class="hint-text" style="margin-top:8px;">
+              El código ya viene preconfigurado con tu carpeta <strong>COTIZACIONES</strong> (ID: <code>1da9ZDT8X25rdT1H1klb-vcuwC5GTaQNG</code>).
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Notificación flotante -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES Y ESTADO INICIAL
+    // =========================================================================
+    const STORAGE_KEY = 'macsuteca_presupuesto_v5';
+    const DRIVE_FOLDER_ID = '1da9ZDT8X25rdT1H1klb-vcuwC5GTaQNG';
+    const DRIVE_FOLDER_URL = 'https://drive.google.com/drive/folders/' + DRIVE_FOLDER_ID;
+
+    function getTodayISO() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + d;
+    }
+
+    const DEFAULT_STATE = {
+      budgetMode: 'estimated', // 'estimated' | 'fixed'
+      daysMin: 2,
+      daysMax: 4,
+      profitPct: 50,
+      items: [
+        { id: 'logistica', name: 'LOGÍSTICA', unitCost: 10, type: 'daily' },
+        { id: 'mano_obra', name: 'MANO OBRA', unitCost: 30, type: 'daily' },
+        { id: 'ingeniero', name: 'INGENIERO', unitCost: 50, type: 'daily' },
+        { id: 'equipo', name: 'EQUIPO', unitCost: 35, type: 'daily' },
+        { id: 'carro', name: 'CARRO', unitCost: 20, type: 'daily' },
+        { id: 'materiales', name: 'MATERIALES', unitCost: 50, type: 'fixed' }
+      ],
+      matQty: 1,
+      fixedItems: [
+        {
+          description: 'DETECCIÓN Y REPARACIÓN DE FUGA DE AGUA SEGÚN INSPECCIÓN TÉCNICA.',
+          unit: 'SG',
+          qty: 1,
+          unitPrice: 510
+        }
+      ],
+      includeIva: false,
+      ivaPct: 16,
+      docCode: 'DET-1075',
+      docDate: getTodayISO(),
+      clientName: 'SRA. DUVI PALACIOS',
+      clientPhone: '0424-8079280',
+      clientEmail: '',
+      clientAddress: 'RES. VALLE CANAL, CALLE ARISMENDI, LECHERIA.',
+      leakZone: 'PISO DE COCINA',
+      customDescription: false,
+      descriptionText: '',
+      payAdvance: 250,
+      payFinal: 'Previo Acuerdo',
+      driveWebAppUrl: '',
+      notes: [
+        {
+          enabled: true,
+          text: '1. Es importante hacer de su conocimiento que para corregir la filtracion fuese necesario remover alguna ceramica o varias de ellas, queda por cuenta del cliente suministrar las piezas a reponer. Remover mobiliario o soluciones diferentes a estas, las mismas tendran costos adicionales.'
+        },
+        {
+          enabled: true,
+          text: '2. Si la filtracion esta ubicada en paredes lisas y pintadas se realizara el relleno de zanjas con mortero o espuma expansiva, empastado y pintura.'
+        },
+        {
+          enabled: true,
+          text: '3. Si la filtracion esta ubicada en zonas de dificil acceso (detras o debajo del mueble) en los banos, se planteara soluciones que deben ser aprobadas por el cliente.'
+        },
+        {
+          enabled: true,
+          text: '4. Si la reparacion fuese en el piso donde sea afectada ceramica o granito pulido, se acordara el tipo de reparacion a realizar y sus costos seran presentados para su aprobacion.'
+        }
+      ]
+    };
+
+    let state = deepClone(DEFAULT_STATE);
+    let calcTotals = { baseMin: 340, baseMax: 630, finalMin: 510, finalMax: 945, avg: 727.5 };
+    let fixedTotals = { subtotal: 510, ivaAmount: 0, total: 510 };
+    let toastTimer = null;
+
+    // =========================================================================
+    // 2. UTILIDADES
+    // =========================================================================
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function fmtUSD(val, forceDecimals) {
+      const n = Number(val) || 0;
+      const isInt = Math.abs(n - Math.round(n)) < 0.005;
+      if (forceDecimals || !isInt) {
+        return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+      return '$' + Math.round(n).toLocaleString('en-US');
+    }
+
+    function fmtNum(val) {
+      const n = Number(val) || 0;
+      return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '';
+      const parts = iso.split('-');
+      if (parts.length !== 3) return iso;
+      return parts[2] + '/' + parts[1] + '/' + parts[0];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () {
+        el.classList.remove('show');
+      }, 2800);
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignorar si el navegador bloquea localStorage
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+          if (!Array.isArray(state.items) || state.items.length !== DEFAULT_STATE.items.length) {
+            state.items = deepClone(DEFAULT_STATE.items);
+          }
+          if (!Array.isArray(state.fixedItems) || state.fixedItems.length === 0) {
+            state.fixedItems = deepClone(DEFAULT_STATE.fixedItems);
+          }
+          if (!Array.isArray(state.notes) || state.notes.length === 0) {
+            state.notes = deepClone(DEFAULT_STATE.notes);
+          }
+        }
+      } catch (e) {
+        state = deepClone(DEFAULT_STATE);
+      }
+    }
+
+    // =========================================================================
+    // 3. NAVEGACIÓN DE PESTAÑAS
+    // =========================================================================
+    function switchTab(tab) {
+      const tabs = ['calc', 'budget', 'preview'];
+      tabs.forEach(function (t) {
+        const panel = document.getElementById('panel-' + t);
+        const btn = document.getElementById('tab-btn-' + t);
+        if (panel) panel.classList.toggle('active', t === tab);
+        if (btn) btn.classList.toggle('active', t === tab);
+      });
+      if (tab === 'preview') {
+        renderPreview();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 4. CALCULADORA Y ANTICIPO VARIABLE
+    // =========================================================================
+    function renderCalcTable() {
+      const tbody = document.getElementById('calc-items-body');
+      if (!tbody) return;
+      let html = '';
+      state.items.forEach(function (item, idx) {
+        if (item.type === 'daily') {
+          const minSub = item.unitCost * state.daysMin;
+          const maxSub = item.unitCost * state.daysMax;
+          html += '<tr>' +
+            '<td><strong>' + escapeHtml(item.name) + '</strong><div class="hint-text">Por día</div></td>' +
+            '<td class="num"><input class="mini-input" type="number" min="0" step="1" value="' + item.unitCost + '" oninput="onItemCostChange(' + idx + ', this.value)" /></td>' +
+            '<td class="num" id="row-min-' + idx + '">' + fmtUSD(minSub) + '</td>' +
+            '<td class="num" id="row-max-' + idx + '">' + fmtUSD(maxSub) + '</td>' +
+            '</tr>';
+        } else {
+          const sub = item.unitCost * state.matQty;
+          html += '<tr>' +
+            '<td><strong>' + escapeHtml(item.name) + '</strong><div class="hint-text">Cant. × $</div></td>' +
+            '<td class="num" style="white-space:nowrap;">' +
+              '<input class="mini-input" style="width:44px;" type="number" min="0" step="1" value="' + state.matQty + '" oninput="onMatQtyChange(this.value)" /> × ' +
+              '<input class="mini-input" style="width:56px;" type="number" min="0" step="1" value="' + item.unitCost + '" oninput="onItemCostChange(' + idx + ', this.value)" />' +
+            '</td>' +
+            '<td class="num" id="row-min-' + idx + '">' + fmtUSD(sub) + '</td>' +
+            '<td class="num" id="row-max-' + idx + '">' + fmtUSD(sub) + '</td>' +
+            '</tr>';
+        }
+      });
+      tbody.innerHTML = html;
+    }
+
+    function onItemCostChange(idx, val) {
+      state.items[idx].unitCost = Math.max(0, Number(val) || 0);
+      recalculateAll();
+    }
+
+    function onMatQtyChange(val) {
+      state.matQty = Math.max(0, Number(val) || 0);
+      recalculateAll();
+    }
+
+    function stepParam(key, delta, minVal) {
+      state[key] = Math.max(minVal, (Number(state[key]) || 0) + delta);
+      if (key === 'daysMin' && state.daysMin > state.daysMax) {
+        state.daysMax = state.daysMin;
+      }
+      if (key === 'daysMax' && state.daysMax < state.daysMin) {
+        state.daysMin = state.daysMax;
+      }
+      document.getElementById('days-min').value = state.daysMin;
+      document.getElementById('days-max').value = state.daysMax;
+      document.getElementById('profit-pct').value = state.profitPct;
+      recalculateAll();
+    }
+
+    function onParamChange() {
+      state.daysMin = Math.max(1, Number(document.getElementById('days-min').value) || 1);
+      state.daysMax = Math.max(state.daysMin, Number(document.getElementById('days-max').value) || state.daysMin);
+      state.profitPct = Math.max(0, Number(document.getElementById('profit-pct').value) || 0);
+      recalculateAll();
+    }
+
+    function recalculateAll() {
+      let baseMin = 0;
+      let baseMax = 0;
+      state.items.forEach(function (item, idx) {
+        const subMin = item.type === 'daily' ? item.unitCost * state.daysMin : item.unitCost * state.matQty;
+        const subMax = item.type === 'daily' ? item.unitCost * state.daysMax : item.unitCost * state.matQty;
+        baseMin += subMin;
+        baseMax += subMax;
+        const cMin = document.getElementById('row-min-' + idx);
+        const cMax = document.getElementById('row-max-' + idx);
+        if (cMin) cMin.textContent = fmtUSD(subMin);
+        if (cMax) cMax.textContent = fmtUSD(subMax);
+      });
+
+      const mult = 1 + (state.profitPct / 100);
+      const finalMin = Math.round(baseMin * mult * 100) / 100;
+      const finalMax = Math.round(baseMax * mult * 100) / 100;
+      const avg = Math.round(((finalMin + finalMax) / 2) * 100) / 100;
+
+      calcTotals = { baseMin: baseMin, baseMax: baseMax, finalMin: finalMin, finalMax: finalMax, avg: avg };
+
+      // Actualizar Hero y Tabla
+      document.getElementById('hero-profit-lbl').textContent = state.profitPct + '%';
+      document.getElementById('hero-band-range').textContent = fmtUSD(finalMin) + ' – ' + fmtUSD(finalMax);
+      document.getElementById('hero-base-range').textContent = fmtUSD(baseMin) + ' – ' + fmtUSD(baseMax);
+      document.getElementById('hero-avg-price').textContent = fmtUSD(avg, true);
+      document.getElementById('hero-days-lbl').textContent =
+        state.daysMin === state.daysMax ? state.daysMin + ' día' + (state.daysMin > 1 ? 's' : '') : state.daysMin + ' a ' + state.daysMax + ' días';
+
+      document.getElementById('btn-use-min').textContent = 'Mínimo (' + fmtUSD(finalMin) + ')';
+      document.getElementById('btn-use-avg').textContent = 'Promedio (' + fmtUSD(avg, true) + ')';
+      document.getElementById('btn-use-max').textContent = 'Máximo (' + fmtUSD(finalMax) + ')';
+
+      document.getElementById('th-dmin').textContent = state.daysMin;
+      document.getElementById('th-dmax').textContent = state.daysMax;
+      document.getElementById('tf-base-min').textContent = fmtUSD(baseMin);
+      document.getElementById('tf-base-max').textContent = fmtUSD(baseMax);
+      document.getElementById('tf-profit-pct').textContent = state.profitPct + '%';
+      document.getElementById('tf-final-min').textContent = fmtUSD(finalMin);
+      document.getElementById('tf-final-max').textContent = fmtUSD(finalMax);
+
+      // Recalcular Precio Fijo
+      recalculateFixed();
+
+      // Sincronizar descripción estándar si no fue editada manualmente
+      if (!state.customDescription) {
+        state.descriptionText = buildStandardDescription();
+        const descEl = document.getElementById('doc-description');
+        if (descEl) descEl.value = state.descriptionText;
+      }
+
+      updateAdvanceUI();
+      renderPreview();
+      saveState();
+    }
+
+    function useBandAsFixed(which) {
+      const amount = which === 'min' ? calcTotals.finalMin : (which === 'max' ? calcTotals.finalMax : calcTotals.avg);
+      const label = which === 'min' ? 'Mínimo' : (which === 'max' ? 'Máximo' : 'Promedio');
+      state.budgetMode = 'fixed';
+      state.fixedItems = [
+        {
+          description: 'DETECCIÓN DE FUGA DE AGUA PRESENTADA EN ' + (state.leakZone || 'PISO DE COCINA').toUpperCase() + '. INCLUYE PRUEBAS DE PRESIÓN HIDROSTÁTICA, GEOFONÍA, GAS TRAZADOR O TERMOGRAFÍA.',
+          unit: 'SG',
+          qty: 1,
+          unitPrice: amount
+        }
+      ];
+      applyModeUI();
+      renderFixedItems();
+      recalculateAll();
+      switchTab('budget');
+      showToast('Cargado ' + label + ' (' + fmtUSD(amount, true) + ') en Precio Fijo');
+    }
+
+    function resetDefaults() {
+      state.daysMin = DEFAULT_STATE.daysMin;
+      state.daysMax = DEFAULT_STATE.daysMax;
+      state.profitPct = DEFAULT_STATE.profitPct;
+      state.items = deepClone(DEFAULT_STATE.items);
+      state.matQty = DEFAULT_STATE.matQty;
+      document.getElementById('days-min').value = state.daysMin;
+      document.getElementById('days-max').value = state.daysMax;
+      document.getElementById('profit-pct').value = state.profitPct;
+      renderCalcTable();
+      recalculateAll();
+      showToast('Premisas restauradas ($340–$630 / $510–$945)');
+    }
+
+    // Anticipo Variable
+    function setAdvance(val, source) {
+      const n = Math.max(0, Math.round((Number(val) || 0) * 100) / 100);
+      state.payAdvance = n;
+      if (source !== 'calc') {
+        const el = document.getElementById('calc-advance');
+        if (el) el.value = n;
+      }
+      if (source !== 'budget') {
+        const el = document.getElementById('budget-advance');
+        if (el) el.value = n;
+      }
+      updateAdvanceUI();
+      recalculateFixed();
+      renderPreview();
+      saveState();
+    }
+
+    function stepAdvance(delta) {
+      setAdvance((Number(state.payAdvance) || 0) + delta, 'step');
+    }
+
+    function updateAdvanceUI() {
+      const adv = Number(state.payAdvance) || 0;
+      const tag = document.getElementById('adv-mode-tag');
+      const chipsWrap = document.getElementById('adv-chips');
+      const infoEl = document.getElementById('adv-info-live');
+      if (!chipsWrap || !infoEl) return;
+
+      if (state.budgetMode === 'fixed') {
+        if (tag) tag.textContent = 'Precio Fijo';
+        const t = fixedTotals.total;
+        const p30 = Math.round(t * 0.3);
+        const p50 = Math.round(t * 0.5);
+        const p70 = Math.round(t * 0.7);
+        chipsWrap.innerHTML =
+          '<button type="button" class="chip" onclick="setAdvance(' + p30 + ', \'chip\')">30% (' + fmtUSD(p30) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(' + p50 + ', \'chip\')">50% (' + fmtUSD(p50) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(' + p70 + ', \'chip\')">70% (' + fmtUSD(p70) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(250, \'chip\')">$250</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(300, \'chip\')">$300</button>';
+
+        const pct = t > 0 ? Math.round((adv / t) * 100) : 0;
+        const bal = Math.max(0, t - adv);
+        infoEl.textContent = 'Representa el ' + pct + '% del Total General (' + fmtUSD(t, true) + ') • Saldo Restante: ' + fmtUSD(bal, true);
+      } else {
+        if (tag) tag.textContent = 'Banda Estimada';
+        const p30Min = Math.round(calcTotals.finalMin * 0.3);
+        const p50Min = Math.round(calcTotals.finalMin * 0.5);
+        const p50Avg = Math.round(calcTotals.avg * 0.5);
+        chipsWrap.innerHTML =
+          '<button type="button" class="chip" onclick="setAdvance(' + p30Min + ', \'chip\')">30% Mín (' + fmtUSD(p30Min) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(' + p50Min + ', \'chip\')">50% Mín (' + fmtUSD(p50Min) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(' + p50Avg + ', \'chip\')">50% Prom (' + fmtUSD(p50Avg) + ')</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(250, \'chip\')">$250</button>' +
+          '<button type="button" class="chip" onclick="setAdvance(300, \'chip\')">$300</button>';
+
+        const pctMin = calcTotals.finalMin > 0 ? Math.round((adv / calcTotals.finalMin) * 100) : 0;
+        const pctMax = calcTotals.finalMax > 0 ? Math.round((adv / calcTotals.finalMax) * 100) : 0;
+        infoEl.textContent = 'Representa el ' + pctMin + '% del Mínimo (' + fmtUSD(calcTotals.finalMin) + ') y el ' + pctMax + '% del Máximo (' + fmtUSD(calcTotals.finalMax) + ').';
+      }
+    }
+
+    // =========================================================================
+    // 5. PRESUPUESTO (BANDA ESTIMADA Y PRECIO FIJO)
+    // =========================================================================
+    function setBudgetMode(mode) {
+      state.budgetMode = mode === 'fixed' ? 'fixed' : 'estimated';
+      applyModeUI();
+      updateAdvanceUI();
+      renderPreview();
+      saveState();
+    }
+
+    function applyModeUI() {
+      const isFixed = state.budgetMode === 'fixed';
+      document.getElementById('mode-btn-estimated').classList.toggle('active', !isFixed);
+      document.getElementById('mode-btn-fixed').classList.toggle('active', isFixed);
+      document.getElementById('block-estimated').style.display = isFixed ? 'none' : 'block';
+      document.getElementById('block-fixed').style.display = isFixed ? 'block' : 'none';
+    }
+
+    function updateField(key, val) {
+      state[key] = val;
+      if (key === 'docCode') {
+        document.getElementById('header-code-badge').textContent = val || 'DET-1075';
+      }
+      renderPreview();
+      saveState();
+    }
+
+    function incrementCode() {
+      const current = String(state.docCode || 'DET-1075').trim();
+      const match = current.match(/^(.*?)(\d+)$/);
+      if (match) {
+        const prefix = match[1];
+        const num = parseInt(match[2], 10) + 1;
+        state.docCode = prefix + String(num).padStart(match[2].length, '0');
+      } else {
+        state.docCode = current + '-1';
+      }
+      document.getElementById('doc-code').value = state.docCode;
+      document.getElementById('header-code-badge').textContent = state.docCode;
+      renderPreview();
+      saveState();
+      showToast('Código actualizado: ' + state.docCode);
+    }
+
+    function buildStandardDescription() {
+      const zone = (state.leakZone || 'PISO DE COCINA').trim().toUpperCase();
+      const daysTxt = state.daysMin === state.daysMax
+        ? state.daysMin + ' DIA' + (state.daysMin > 1 ? 'S' : '')
+        : state.daysMin + ' Y ' + state.daysMax + ' DIAS';
+      return 'DETECCION DE FUGA DE AGUA PRESENTADA EN ' + zone + '. INCLUYE PRUEBAS DE PRESION HIDROSTATICA POR SECTORES DONDE SEA NECESARIO, GEOFONIA, GAS TRAZADOR O TERMOGRAFIA. SE PREVEE UTILIZAR DETECTORES DE HUMEDAD, DETECTORES DE TUBERIAS, CAMARA BOROSCOPICA. EL COSTO Y TRABAJOS PARA LA REPARACION DEPENDERA DEL DANO ENCONTRADO, LA MISMA PUEDE SER MAYOR O MENOR. EL TIEMPO ESTIMADO DE ESTA EXPLORACION ESTARA ENTRE ' + daysTxt + ' Y EL COSTO SE PUEDE ESTIMAR EN EL RANGO DE ' + fmtUSD(calcTotals.finalMin) + ' Y ' + fmtUSD(calcTotals.finalMax) + ', SIN LIMITARSE A ELLO. EL PRECIO FINAL DEPENDERA DE LOS MATERIALES, EQUIPOS Y MANO DE OBRA DURANTE EL TIEMPO DE TRABAJO Y ESTE PUEDE ESTAR DENTRO O FUERA DE LA BANDA DE PRECIOS INDICADA.';
+    }
+
+    function selectZone(zone) {
+      state.leakZone = zone;
+      document.getElementById('leak-zone').value = zone;
+      if (!state.customDescription) {
+        state.descriptionText = buildStandardDescription();
+        document.getElementById('doc-description').value = state.descriptionText;
+      }
+      renderPreview();
+      saveState();
+    }
+
+    function onZoneInput(val) {
+      state.leakZone = val;
+      if (!state.customDescription) {
+        state.descriptionText = buildStandardDescription();
+        document.getElementById('doc-description').value = state.descriptionText;
+      }
+      renderPreview();
+      saveState();
+    }
+
+    function onManualDescInput(val) {
+      state.customDescription = true;
+      state.descriptionText = val;
+      document.getElementById('desc-hint').textContent = 'Modo manual activo. Pulsa "Restaurar texto estándar" para sincronizar de nuevo.';
+      renderPreview();
+      saveState();
+    }
+
+    function restoreStandardDesc() {
+      state.customDescription = false;
+      state.descriptionText = buildStandardDescription();
+      document.getElementById('doc-description').value = state.descriptionText;
+      document.getElementById('desc-hint').textContent = 'Sincronizado automáticamente con los días y la banda de la Calculadora.';
+      renderPreview();
+      saveState();
+      showToast('Texto estándar restaurado');
+    }
+
+    // Partidas de Precio Fijo
+    function renderFixedItems() {
+      const container = document.getElementById('fixed-items-list');
+      if (!container) return;
+      let html = '';
+      state.fixedItems.forEach(function (item, idx) {
+        const sub = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+        html += '<div class="item-card">' +
+          '<div class="item-card-head">' +
+            '<span class="item-badge">Partida #' + (idx + 1) + '</span>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" class="btn btn-soft btn-sm" onclick="fillBaseFixedText(' + idx + ')">Texto base</button>' +
+              (state.fixedItems.length > 1
+                ? '<button type="button" class="btn btn-red btn-sm" onclick="removeFixedItem(' + idx + ')">Eliminar</button>'
+                : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="field" style="margin-bottom:8px;">' +
+            '<label>Descripción</label>' +
+            '<textarea class="textarea" style="min-height:64px;" oninput="updateFixedItem(' + idx + ', \'description\', this.value)">' + escapeHtml(item.description) + '</textarea>' +
+          '</div>' +
+          '<div class="grid-3">' +
+            '<div class="field">' +
+              '<label>Unidad (UND)</label>' +
+              '<input class="input" list="unit-suggestions" value="' + escapeHtml(item.unit) + '" oninput="updateFixedItem(' + idx + ', \'unit\', this.value)" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>Cantidad (CANT)</label>' +
+              '<input class="input" type="number" min="0" step="0.01" value="' + item.qty + '" oninput="updateFixedItem(' + idx + ', \'qty\', this.value)" />' +
+            '</div>' +
+            '<div class="field">' +
+              '<label>Precio Unit. (P.U. $)</label>' +
+              '<input class="input" type="number" min="0" step="0.01" value="' + item.unitPrice + '" oninput="updateFixedItem(' + idx + ', \'unitPrice\', this.value)" />' +
+            '</div>' +
+          '</div>' +
+          '<div class="item-subtotal-row">' +
+            '<span>Subtotal Partida #' + (idx + 1) + '</span>' +
+            '<span id="fixed-sub-' + idx + '">' + fmtUSD(sub, true) + '</span>' +
+          '</div>' +
+        '</div>';
+      });
+      container.innerHTML = html;
+      recalculateFixed();
+    }
+
+    function addFixedItem() {
+      state.fixedItems.push({
+        description: '',
+        unit: 'UND',
+        qty: 1,
+        unitPrice: 0
+      });
+      renderFixedItems();
+      renderPreview();
+      saveState();
+    }
+
+    function removeFixedItem(idx) {
+      if (state.fixedItems.length <= 1) return;
+      state.fixedItems.splice(idx, 1);
+      renderFixedItems();
+      renderPreview();
+      saveState();
+    }
+
+    function fillBaseFixedText(idx) {
+      state.fixedItems[idx].description = 'DETECCIÓN Y REPARACIÓN DE FUGA DE AGUA EN ' + (state.leakZone || 'PISO DE COCINA').toUpperCase() + '. INCLUYE PRUEBAS HIDROSTÁTICAS, EQUIPOS ESPECIALIZADOS Y MANO DE OBRA.';
+      renderFixedItems();
+      renderPreview();
+      saveState();
+    }
+
+    function updateFixedItem(idx, key, val) {
+      if (key === 'qty' || key === 'unitPrice') {
+        state.fixedItems[idx][key] = Math.max(0, Number(val) || 0);
+      } else {
+        state.fixedItems[idx][key] = val;
+      }
+      const sub = (Number(state.fixedItems[idx].qty) || 0) * (Number(state.fixedItems[idx].unitPrice) || 0);
+      const subEl = document.getElementById('fixed-sub-' + idx);
+      if (subEl) subEl.textContent = fmtUSD(sub, true);
+      recalculateFixed();
+      updateAdvanceUI();
+      renderPreview();
+      saveState();
+    }
+
+    function onIvaChange() {
+      state.includeIva = document.getElementById('fixed-iva-toggle').checked;
+      state.ivaPct = Math.max(0, Number(document.getElementById('fixed-iva-pct').value) || 0);
+      recalculateFixed();
+      updateAdvanceUI();
+      renderPreview();
+      saveState();
+    }
+
+    function recalculateFixed() {
+      let subtotal = 0;
+      state.fixedItems.forEach(function (it) {
+        subtotal += (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+      });
+      const ivaAmount = state.includeIva ? subtotal * (state.ivaPct / 100) : 0;
+      const total = subtotal + ivaAmount;
+      fixedTotals = { subtotal: subtotal, ivaAmount: ivaAmount, total: total };
+
+      const adv = Number(state.payAdvance) || 0;
+      const bal = Math.max(0, total - adv);
+
+      document.getElementById('fixed-subtotal').textContent = fmtUSD(subtotal, true);
+      document.getElementById('fixed-iva-amount').textContent = fmtUSD(ivaAmount, true);
+      document.getElementById('fixed-total').textContent = fmtUSD(total, true);
+      document.getElementById('fixed-adv-display').textContent = fmtUSD(adv, true);
+      document.getElementById('fixed-balance').textContent = fmtUSD(bal, true);
+    }
+
+    // Notas Oficiales
+    function renderNotesEditor() {
+      const wrap = document.getElementById('notes-editor');
+      if (!wrap) return;
+      let html = '';
+      state.notes.forEach(function (note, idx) {
+        html += '<div class="note-box">' +
+          '<label class="note-check">' +
+            '<input type="checkbox" ' + (note.enabled ? 'checked' : '') + ' onchange="toggleNote(' + idx + ', this.checked)" />' +
+            '<span>Mostrar Nota ' + (idx + 1) + '</span>' +
+          '</label>' +
+          '<textarea class="textarea" style="min-height:60px;" oninput="updateNoteText(' + idx + ', this.value)">' + escapeHtml(note.text) + '</textarea>' +
+        '</div>';
+      });
+      wrap.innerHTML = html;
+    }
+
+    function toggleNote(idx, checked) {
+      state.notes[idx].enabled = checked;
+      renderPreview();
+      saveState();
+    }
+
+    function updateNoteText(idx, val) {
+      state.notes[idx].text = val;
+      renderPreview();
+      saveState();
+    }
+
+    // =========================================================================
+    // 6. VISTA PREVIA OFICIAL (#quote-paper)
+    // =========================================================================
+    function getStandardFilename(ext) {
+      const code = String(state.docCode || 'DET-1075').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      const client = String(state.clientName || 'CLIENTE')
+        .trim()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toUpperCase()
+        .replace(/\s+/g, '_')
+        .replace(/[^A-Z0-9_-]/g, '') || 'CLIENTE';
+      const date = String(state.docDate || getTodayISO()).trim();
+      return code + '_' + client + '_' + date + '.' + (ext || 'pdf');
+    }
+
+    function renderPreview() {
+      document.getElementById('header-code-badge').textContent = state.docCode || 'DET-1075';
+      document.getElementById('prev-code').textContent = state.docCode || 'DET-1075';
+      document.getElementById('prev-client').textContent = state.clientName || '—';
+      document.getElementById('prev-phone').textContent = state.clientPhone || '—';
+      document.getElementById('prev-date').textContent = formatDisplayDate(state.docDate);
+      document.getElementById('prev-address').textContent = state.clientAddress || '—';
+      document.getElementById('prev-advance').textContent = fmtUSD(state.payAdvance);
+      document.getElementById('prev-final-pay').textContent = state.payFinal || 'Previo Acuerdo';
+      document.getElementById('preview-filename').textContent = getStandardFilename('pdf');
+
+      const emailRow = document.getElementById('prev-email-row');
+      const emailSpan = document.getElementById('prev-email');
+      const cleanEmail = String(state.clientEmail || '').trim();
+      emailRow.style.display = cleanEmail ? 'block' : 'none';
+      emailSpan.textContent = cleanEmail;
+
+      const tbody = document.getElementById('prev-table-body');
+      let rowsHtml = '';
+
+      if (state.budgetMode === 'fixed') {
+        state.fixedItems.forEach(function (it, idx) {
+          const qty = Number(it.qty) || 0;
+          const pu = Number(it.unitPrice) || 0;
+          const sub = qty * pu;
+          rowsHtml += '<tr>' +
+            '<td class="c">' + (idx + 1) + '</td>' +
+            '<td style="white-space:pre-line;">' + escapeHtml(it.description || '—') + '</td>' +
+            '<td class="c">' + escapeHtml(it.unit || 'SG') + '</td>' +
+            '<td class="c">' + qty + '</td>' +
+            '<td class="r">' + fmtNum(pu) + '</td>' +
+            '<td class="r"><strong>' + fmtNum(sub) + '</strong></td>' +
+          '</tr>';
+        });
+      } else {
+        const desc = state.descriptionText || buildStandardDescription();
+        rowsHtml += '<tr>' +
+          '<td class="c">1</td>' +
+          '<td style="white-space:pre-line;">' + escapeHtml(desc) + '</td>' +
+          '<td class="c">-</td>' +
+          '<td class="c">-</td>' +
+          '<td class="r">-</td>' +
+          '<td class="r">-</td>' +
+        '</tr>';
+      }
+
+      // Notas activas dentro de la tabla oficial
+      const activeNotes = state.notes.filter(function (n) { return n.enabled && n.text.trim(); });
+      if (activeNotes.length > 0) {
+        let notesHtml = '<div style="font-weight:800; text-decoration:underline; margin-bottom:4px;">NOTAS:</div>';
+        activeNotes.forEach(function (n) {
+          notesHtml += '<div style="margin-bottom:4px;">' + escapeHtml(n.text) + '</div>';
+        });
+        rowsHtml += '<tr class="notes-row">' +
+          '<td></td>' +
+          '<td>' + notesHtml + '</td>' +
+          '<td></td><td></td><td></td><td></td>' +
+        '</tr>';
+      }
+
+      tbody.innerHTML = rowsHtml;
+
+      // Totales y Saldo Restante
+      const balRow = document.getElementById('prev-balance-row');
+      const balVal = document.getElementById('prev-balance');
+      if (state.budgetMode === 'fixed') {
+        document.getElementById('prev-subtotal').textContent = fmtNum(fixedTotals.subtotal);
+        document.getElementById('prev-iva-lbl').textContent = state.includeIva ? state.ivaPct + '%' : '0%';
+        document.getElementById('prev-iva').textContent = state.includeIva ? fmtNum(fixedTotals.ivaAmount) : '-';
+        document.getElementById('prev-total').textContent = fmtNum(fixedTotals.total);
+        balRow.style.display = 'block';
+        balVal.textContent = fmtUSD(Math.max(0, fixedTotals.total - (Number(state.payAdvance) || 0)), true);
+      } else {
+        document.getElementById('prev-subtotal').textContent = '-';
+        document.getElementById('prev-iva-lbl').textContent = '16%';
+        document.getElementById('prev-iva').textContent = '-';
+        document.getElementById('prev-total').textContent = '-';
+        balRow.style.display = 'none';
+      }
+    }
+
+    // =========================================================================
+    // 7. EXPORTACIÓN PDF, GOOGLE DRIVE, WHATSAPP, CORREO Y RESPALDO JSON
+    // =========================================================================
+    function getPdfOptions(filename) {
+      return {
+        margin: [0.35, 0.35, 0.35, 0.35],
+        filename: filename,
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+        jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
+      };
+    }
+
+    function downloadPDF() {
+      const btn = document.getElementById('btn-pdf');
+      const paper = document.getElementById('quote-paper');
+      if (typeof html2pdf === 'undefined') {
+        showToast('Usa Imprimir para guardar como PDF');
+        window.print();
+        return;
+      }
+      const filename = getStandardFilename('pdf');
+      btn.disabled = true;
+      showToast('Generando PDF...');
+      html2pdf()
+        .set(getPdfOptions(filename))
+        .from(paper)
+        .save()
+        .then(function () {
+          showToast('PDF descargado: ' + filename);
+        })
+        .catch(function () {
+          showToast('Error al generar PDF. Intenta Imprimir.');
+        })
+        .finally(function () {
+          btn.disabled = false;
+        });
+    }
+
+    async function sharePdfMobile() {
+      const btn = document.getElementById('btn-share-pdf');
+      const paper = document.getElementById('quote-paper');
+      if (typeof html2pdf === 'undefined') {
+        showToast('Librería PDF no disponible aún');
+        return;
+      }
+      const filename = getStandardFilename('pdf');
+      btn.disabled = true;
+      showToast('Preparando PDF para compartir...');
+      try {
+        const blob = await html2pdf().set(getPdfOptions(filename)).from(paper).outputPdf('blob');
+        const file = new File([blob], filename, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'Presupuesto Macsuteca ' + state.docCode,
+            text: 'Presupuesto ' + state.docCode + ' - ' + state.clientName
+          });
+          showToast('PDF compartido');
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('PDF descargado. Súbelo a tu carpeta COTIZACIONES.');
+        }
+      } catch (err) {
+        if (!err || err.name !== 'AbortError') {
+          showToast('Descargando PDF...');
+          downloadPDF();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function buildSummaryMessage() {
+      let lines = [
+        '*PRESUPUESTO MACSUTECA - ' + (state.docCode || 'DET-1075') + '*',
+        'Fecha: ' + formatDisplayDate(state.docDate),
+        'Cliente: ' + (state.clientName || '—'),
+        'Dirección: ' + (state.clientAddress || '—'),
+        ''
+      ];
+
+      if (state.budgetMode === 'fixed') {
+        lines.push('*Modalidad: Precio Fijo*');
+        state.fixedItems.forEach(function (it, idx) {
+          const sub = (Number(it.qty) || 0) * (Number(it.unitPrice) || 0);
+          lines.push((idx + 1) + '. ' + (it.description || 'Servicio') + ' (' + it.qty + ' ' + it.unit + ' x ' + fmtUSD(it.unitPrice, true) + ') = ' + fmtUSD(sub, true));
+        });
+        lines.push('');
+        lines.push('Sub-Total: ' + fmtUSD(fixedTotals.subtotal, true));
+        if (state.includeIva) {
+          lines.push('IVA (' + state.ivaPct + '%): ' + fmtUSD(fixedTotals.ivaAmount, true));
+        }
+        lines.push('*Total General: ' + fmtUSD(fixedTotals.total, true) + '*');
+        lines.push('Anticipo: ' + fmtUSD(state.payAdvance, true));
+        lines.push('Saldo Restante: ' + fmtUSD(Math.max(0, fixedTotals.total - (Number(state.payAdvance) || 0)), true));
+      } else {
+        lines.push('*Modalidad: Banda Estimada (Exploración)*');
+        lines.push('Zona: ' + (state.leakZone || 'PISO DE COCINA'));
+        lines.push('Tiempo estimado: ' + state.daysMin + ' a ' + state.daysMax + ' días');
+        lines.push('*Banda estimada: ' + fmtUSD(calcTotals.finalMin) + ' – ' + fmtUSD(calcTotals.finalMax) + '*');
+        lines.push('Anticipo: ' + fmtUSD(state.payAdvance));
+      }
+
+      lines.push('Avances/Pago Final: ' + (state.payFinal || 'Previo Acuerdo'));
+      return lines.join('\n');
+    }
+
+    function sendWhatsApp() {
+      let digits = String(state.clientPhone || '').replace(/\D/g, '');
+      if (digits.startsWith('04') && digits.length === 11) {
+        digits = '58' + digits.substring(1);
+      } else if (digits.startsWith('4') && digits.length === 10) {
+        digits = '58' + digits;
+      }
+      const msg = encodeURIComponent(buildSummaryMessage());
+      const url = digits ? 'https://wa.me/' + digits + '?text=' + msg : 'https://wa.me/?text=' + msg;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+
+    function sendEmail() {
+      const to = encodeURIComponent(String(state.clientEmail || '').trim());
+      const subject = encodeURIComponent('Presupuesto Macsuteca ' + (state.docCode || '') + ' - ' + (state.clientName || ''));
+      const body = encodeURIComponent(buildSummaryMessage().replace(/\*/g, ''));
+      window.location.href = 'mailto:' + to + '?subject=' + subject + '&body=' + body;
+    }
+
+    function copyTextFallback(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function copySummaryText() {
+      copyTextFallback(buildSummaryMessage().replace(/\*/g, ''), 'Resumen copiado al portapapeles');
+    }
+
+    function openDriveFolder() {
+      window.open(DRIVE_FOLDER_URL, '_blank', 'noopener,noreferrer');
+    }
+
+    function toggleAccordion() {
+      const body = document.getElementById('acc-body');
+      const arrow = document.getElementById('acc-arrow');
+      const isOpen = body.classList.toggle('open');
+      arrow.textContent = isOpen ? '▲' : '▼';
+    }
+
+    async function uploadPdfToDrive() {
+      const url = String(state.driveWebAppUrl || '').trim();
+      if (!url) {
+        showToast('Pega primero la URL de tu Web App de Google Apps Script');
+        return;
+      }
+      if (typeof html2pdf === 'undefined') {
+        showToast('Librería PDF no disponible');
+        return;
+      }
+      const btn = document.getElementById('btn-upload-drive');
+      const paper = document.getElementById('quote-paper');
+      const filename = getStandardFilename('pdf');
+      btn.disabled = true;
+      showToast('Subiendo PDF a Google Drive...');
+      try {
+        const blob = await html2pdf().set(getPdfOptions(filename)).from(paper).outputPdf('blob');
+        const base64 = await new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onloadend = function () {
+            resolve(String(reader.result || '').split(',')[1] || '');
+          };
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            filename: filename,
+            mimeType: 'application/pdf',
+            base64: base64,
+            folderId: DRIVE_FOLDER_ID
+          })
+        });
+        showToast('Enviado a Drive (COTIZACIONES): ' + filename);
+      } catch (err) {
+        showToast('Error al subir a Drive. Verifica la URL.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const code = "function doPost(e) {\n" +
+        "  var data = JSON.parse(e.postData.contents);\n" +
+        "  var folder = DriveApp.getFolderById('" + DRIVE_FOLDER_ID + "');\n" +
+        "  var decoded = Utilities.base64Decode(data.base64);\n" +
+        "  var blob = Utilities.newBlob(decoded, data.mimeType || 'application/pdf', data.filename);\n" +
+        "  var file = folder.createFile(blob);\n" +
+        "  return ContentService.createTextOutput(JSON.stringify({ status: 'ok', url: file.getUrl() }))\n" +
+        "    .setMimeType(ContentService.MimeType.JSON);\n" +
+        "}";
+      copyTextFallback(code, 'Código Apps Script copiado (pegar en script.google.com)');
+    }
+
+    function exportBackupJson() {
+      const filename = getStandardFilename('json');
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Respaldo exportado: ' + filename);
+    }
+
+    function importBackupJson(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+          syncInputsFromState();
+          renderCalcTable();
+          renderFixedItems();
+          renderNotesEditor();
+          applyModeUI();
+          recalculateAll();
+          showToast('Respaldo importado correctamente');
+        } catch (err) {
+          showToast('El archivo JSON no es válido');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    // =========================================================================
+    // 8. INICIALIZACIÓN
+    // =========================================================================
+    function syncInputsFromState() {
+      document.getElementById('days-min').value = state.daysMin;
+      document.getElementById('days-max').value = state.daysMax;
+      document.getElementById('profit-pct').value = state.profitPct;
+      document.getElementById('calc-advance').value = state.payAdvance;
+      document.getElementById('budget-advance').value = state.payAdvance;
+
+      document.getElementById('doc-code').value = state.docCode;
+      document.getElementById('doc-date').value = state.docDate || getTodayISO();
+      document.getElementById('client-name').value = state.clientName;
+      document.getElementById('client-phone').value = state.clientPhone;
+      document.getElementById('client-email').value = state.clientEmail || '';
+      document.getElementById('client-address').value = state.clientAddress;
+      document.getElementById('leak-zone').value = state.leakZone;
+      document.getElementById('pay-final').value = state.payFinal;
+      document.getElementById('fixed-iva-toggle').checked = Boolean(state.includeIva);
+      document.getElementById('fixed-iva-pct').value = state.ivaPct;
+      document.getElementById('drive-webapp-url').value = state.driveWebAppUrl || '';
+
+      if (state.customDescription && state.descriptionText) {
+        document.getElementById('doc-description').value = state.descriptionText;
+        document.getElementById('desc-hint').textContent = 'Modo manual activo. Pulsa "Restaurar texto estándar" para sincronizar de nuevo.';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+      loadState();
+      syncInputsFromState();
+      renderCalcTable();
+      renderFixedItems();
+      renderNotesEditor();
+      applyModeUI();
+      recalculateAll();
+    });
+  </script>
+</body>
+</html>
